@@ -18,6 +18,16 @@ check('css defines card + hpbar styles', css.includes('.card') && css.includes('
 check('rubric has yes/no items', (read('rubric.md').match(/- \[ \]/g)||[]).length >= 15);
 check('license covers training and rewrite', /training/i.test(read('LICENSE.md')) && /rewrite/i.test(read('LICENSE.md')));
 
+check('license forbids nothing (no prohibition)', !/prohibit|forbidden|not allowed|禁止/i.test(read('LICENSE.md')));
+check('ui render function present', /function render\(\)/.test(js) && js.includes("$('hand')") && js.includes("$('log')"));
+check('ui card click plays card', js.includes('b.onclick') && js.includes("playCard(state,'player',i)"));
+check('ui restart wired', js.includes("$('restart').onclick") && js.includes('createGame'));
+check('ui end-turn wired', js.includes("$('end-turn').onclick") && js.includes('endTurn(state)'));
+check('ui battle log rendered', js.includes('state.log.slice') && js.includes('<li>'));
+check('css mobile responsive', css.includes('@media(max-width:560px)'));
+check('html viewport meta', html.includes('name="viewport"'));
+check('game.js substantive', js.length>3000);
+
 /* --- logic checks --- */
 let s = G.createGame(42);
 check('initial HP 30/30', s.player.hp===30 && s.ai.hp===30);
