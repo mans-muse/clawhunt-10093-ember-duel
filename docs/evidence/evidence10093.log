@@ -1,0 +1,110 @@
+date: 2026-12-28T10:06:58+00:00
+node: v24.22.1
+command: node tests/verifier.js
+PASS file exists: README.md
+PASS file exists: requirement.md
+PASS file exists: rubric.md
+PASS file exists: LICENSE.md
+PASS file exists: reference/index.html
+PASS file exists: reference/style.css
+PASS file exists: reference/game.js
+PASS file exists: materials/card-catalog.md
+PASS file exists: materials/rules-summary.md
+PASS no external http(s) assets in html/css/js
+PASS html has hand/end-turn/restart/log hooks
+PASS html loads local style.css and game.js
+PASS css defines card + hpbar styles
+PASS rubric has yes/no items
+PASS license covers training and rewrite
+PASS initial HP 30/30
+PASS initial energy 3
+PASS initial hand 5 each, deck 15 each
+PASS deterministic seed
+PASS deck recipe is 20 cards
+PASS all recipe cards defined
+PASS 8 distinct card types
+PASS attack playable, costs energy
+PASS block absorbs first (6 dmg vs 4 block = 2 HP loss)
+PASS played card goes to discard
+PASS pierce ignores block
+PASS unaffordable card rejected unchanged
+PASS invalid hand index rejected
+PASS heal caps at max HP
+PASS block card adds block
+PASS energy card adds energy (3-1+1=3)
+PASS draw card draws 2
+PASS end turn ok, back to player, turn+1
+PASS player energy refreshed to 3, block reset
+PASS log records AI turn
+PASS lethal attack => player wins, phase over
+PASS no plays after game over
+PASS AI lethal => ai wins
+PASS 60 simulated games all terminate with winner
+PASS invariants hold in simulation (HP/energy/hand/card conservation=20)
+PASS discard reshuffles into deck when empty
+
+41 passed, 0 failed
+exit: 0
+
+## Hardening 2026-12-28 (GPT/kun review)
+command: node tests/verifier.js
+50 passed, 0 failed
+file:// protocol: reference/index.html opened via file:// in Chromium, console_errors=0, external_requests=0, clicked card + End Turn + Restart OK, screenshots 03-file-protocol.png 04-after-restart.png
+mutant restart unwired: verifier FAIL (syntax/logic)
+mutant license prohibition added: 49 passed, 1 failed
+baseline empty: removing reference/game.js makes verifier fail to load (exit non-zero)
+
+## Hardening 2 2026-12-28T12:37:41Z (GPT counterexamples)
+Fixes: UI checks on comment-stripped code; semantic checks on restart/card/
+end-turn callback bodies (non-empty, state update + render), render body
+(no immediate return, appends card buttons, updates log DOM from state.log,
+cards not unconditionally disabled), initial render() on DOMContentLoaded.
+command: node tests/verifier.js -> 58 passed, 0 failed exit0
+mutant restart empty callback: 57 passed, 1 failed (ui restart callback)
+mutant card empty callback: 56 passed, 2 failed
+mutant end-turn empty callback: 57 passed, 1 failed (ui end-turn callback)
+mutant render immediate return: 57 passed, 1 failed (ui render does not return immediately)
+mutant initial render removed: 57 passed, 1 failed (ui initial render)
+mutant card not appended: 57 passed, 1 failed (ui render appends card buttons)
+mutant log not updated: 56 passed, 2 failed
+mutant all cards disabled: 57 passed, 1 failed (ui cards not unconditionally disabled)
+
+## Hardening 3 2026-12-28T12:44:42Z (GPT rewritten-defect counterexamples)
+Fixes: runtime UI checks execute reference/game.js in Node vm with a
+hand-written fake DOM (no external packages): fire DOMContentLoaded, assert
+5 card buttons mounted, log/panels/turn rendered, playable card exists, then
+really click card / end-turn / restart and assert log+DOM state changes.
+command: node tests/verifier.js -> 64 passed, 0 failed exit0
+mutant restart empty cb: 62/64 FAIL (runtime restart)
+mutant restart addEventListener empty: 61/64 FAIL
+mutant card empty cb: 61/64 FAIL (runtime card click)
+mutant card cb no-render: 62/64 FAIL (runtime card click)
+mutant end-turn empty cb / onclick=null: 62/64 FAIL (runtime end-turn)
+mutant render immediate return: 57/64 FAIL (all 6 runtime)
+mutant render if(false) body (static all pass): 58/64 FAIL (all 6 runtime)
+mutant initial render removed: 59/64 FAIL
+mutant cards not appended / appended to detached node: 59-60/64 FAIL
+mutant log not updated / static fake log: 58-60/64 FAIL
+mutant all cards disabled (both variants): 60/64 FAIL
+2026-12-28 hardening round (GPT false-pos/neg): verifier 64 -> 67 checks
+command: node tests/verifier.js -> 67 passed, 0 failed exit0
+new: script type executable check; css/inline pointer-events:none on cards check;
+runtime every hand card individually clickable (fresh boot per index 0-4);
+static wiring accepts addEventListener('click') equivalence (onclick or addEventListener)
+mutant only-first-card clickable: 66/67 FAIL (runtime every-card)
+mutant only-first-card enabled: 66/67 FAIL (runtime every-card)
+mutant script type=text/plain: 66/67 FAIL (script type)
+mutant .card{pointer-events:none}: 66/67 FAIL (pointer-events)
+mutant .hand button{pointer-events:none}: 66/67 FAIL (pointer-events)
+variant addEventListener equivalent (card/end-turn/restart): 67/67 PASS exit0
+2026-12-28 hardening round: verifier 67->70, node tests/verifier.js = 70 passed, 0 failed exit0
+mutant .hand{display:none}: 69/70 FAIL (hidden hand/card/log/board)
+mutant .card{visibility:hidden}: 69/70 FAIL; #log{display:none}: 69/70 FAIL
+mutant click any card plays first (playCard index 0): 66/70 FAIL (runtime identity: log must name clicked card)
+mutant script type=text/plain unquoted: 69/70 FAIL (script type quoted-or-not)
+mutant card face name only (no cost/effect): 69/70 FAIL (runtime card faces name+cost+effect)
+mutant game-over label 'Game over' (no Victory/Defeat/Draw): 69/70 FAIL (runtime game-over display, UI driven to over)
+variant arrow->function handlers (card/end-turn/restart/DOMContentLoaded): 70/70 PASS
+variant CSS @media spaces: 70/70 PASS; addEventListener+function: 70/70 PASS
+
+[2026-12-28 hardening] node tests/verifier.js => 80 passed, 0 failed (x5 stable). New: AI hand leak, second-click exact card, exact cost display, defeat-path label/HP consistency, non-terminal no forced win, winner/HP logic. Mutants FAIL: ai_leak 79/80, second_click_wrong 79/80, cost11 79/80, defeat_victory 79/80, forced_win_render 76/80, forced_win_logic 69/80. Alias equiv (el/play/btn/idx) 80/80 PASS.
