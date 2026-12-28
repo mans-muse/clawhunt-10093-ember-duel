@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ember Duel — Card Battle</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="board">
+  <header>
+    <h1>🔥 Ember Duel</h1>
+    <p id="turn-label" role="status">Turn 1 — your move</p>
+  </header>
+  <section id="ai-panel" class="panel ai" aria-label="Opponent"></section>
+  <section id="player-panel" class="panel player" aria-label="Player"></section>
+  <section aria-label="Your hand">
+    <h2 class="hand-title">Your hand — click a card to play it</h2>
+    <div id="hand" class="hand"></div>
+  </section>
+  <div class="controls">
+    <button id="end-turn" class="primary">End Turn ▶</button>
+    <button id="restart">↻ Restart</button>
+  </div>
+  <section aria-label="Battle log">
+    <h2 class="hand-title">Battle log</h2>
+    <ul id="log" class="log"></ul>
+  </section>
+  <footer><p>Original game. No external assets. Rules: 30 HP, 3 energy/turn, draw 2 at turn start, block absorbs damage and resets each turn.</p></footer>
+</main>
+<script src="game.js"></script>
+</body>
+</html>
