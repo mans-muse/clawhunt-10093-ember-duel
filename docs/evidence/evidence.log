@@ -108,3 +108,50 @@ variant arrow->function handlers (card/end-turn/restart/DOMContentLoaded): 70/70
 variant CSS @media spaces: 70/70 PASS; addEventListener+function: 70/70 PASS
 
 [2026-12-28 hardening] node tests/verifier.js => 80 passed, 0 failed (x5 stable). New: AI hand leak, second-click exact card, exact cost display, defeat-path label/HP consistency, non-terminal no forced win, winner/HP logic. Mutants FAIL: ai_leak 79/80, second_click_wrong 79/80, cost11 79/80, defeat_victory 79/80, forced_win_render 76/80, forced_win_logic 69/80. Alias equiv (el/play/btn/idx) 80/80 PASS.
+
+[2026-12-28 hardening round] node tests/verifier.js => 93 passed, 0 failed (exit 0, x3 stable)
+Added: HTML/CSS comment stripping, protocol-relative external asset ban, license revocation ban,
+opacity:0 ban, forced width>600px ban, player-panel AI-hand leak, third-click consistency,
+turn-2 faces/playable, restart full HP/energy/hand, no-Victory-while-alive, low-HP heal,
+discard integrity + reshuffle multiset. Relaxed: event params, Cost:/energy display,
+breakpoint 360-768px, single/double quotes.
+Mutation-verified FAIL: commented script/CSS, opacity0, 900px width, player-panel leak,
+third-play-wrong, turn2 wrong faces/all-disabled, unwon Victory, restart 1HP, discard swap,
+low-heal broken, //cdn img/css, license revoked. Equivalent PASS: event param, Cost display,
+600px breakpoint, single quotes, double quotes. (22/22)
+[2026-12-28 hardening round] playCard illegal index (0.5/NaN/undefined/null/"0"/Infinity/bool/object) safely rejected no-throw state unchanged; invalid actor rejected; UI fixed seed 20261228 (no Date.now/Math.random). verifier missing-file complete scoring: safe read + stub G, denominator fixed 105 (missing game.js 40/105 FAIL exit1 no crash; missing index 100/105; README 104/105). node tests/verifier.js => 105 passed, 0 failed (exit 0).
+[2026-12-28 hardening round] node tests/verifier.js => 115 passed, 0 failed (exit 0)
+Delivery fixes: playCard rejects actor playing out of turn (AI in player phase /
+player in AI phase, state unchanged); AI lethal scoring accounts for block
+(pierce ignores block, attack needs hp+block<=value).
+Added checks: HP bar width tracks actual HP (runtime, damaged 13/30 -> 43%)
++ .hpfill not CSS-forced full width; no offscreen transform/position/margin;
+attack vs block card colours distinct; disabled card/button visual dimming;
+AI energy display sane (3/3 start, <=8 after turn, never 99);
+turn-3 AI hand count sane (defence-first play to survive, Turn 3, 0-8).
+Mutation-verified FAIL: hpbar pct=100, .hpfill width:100%, controls translateX(-9999px),
+#end-turn left:-9999px, Energy 99, block colour=attack colour, turn>=3 AI hand 99,
+.card:disabled no visual, out-of-turn play allowed, AI lethal ignoring block. (10/10)
+[2026-12-28 hardening round] node tests/verifier.js => 125 passed, 0 failed (exit 0, x3 stable)
+Added: runtime fake DOM only provides ids/classes present in real index.html
+(unknown getElementById => null, init error fails); inert banned html/js + click blocked;
+mobile overflow width/min-width/flex-basis >375px media-aware (desktop-only legal);
+restart conservation deck15+hand5+discard0 both sides; panel hand+deck+discard=20
+after 3 end-turns; AI hand interpolates state.ai.hand.length (no forged literal);
+card class card-<type> + aria name/cost/text match def; victory/defeat label mapping
++ checkWinner mapping; every card deducts exact energy cost; initial conservation
+recipe multiset both sides. CSS parser @media context + last-compound targeting.
+Legal media: screen-and/em/width<=/600px/desktop-width/descendant-hide all PASS.
+Mutation FAIL: init throw, hand id renamed, inert main/js, 500px/120% overflow,
+restart lost card 20->19, win/lose reversed (label+checkWinner), AI hand forged 5,
+card class/aria forged, attack/pierce no energy cost. (14 mut + 6 legal)
+[2026-12-28 real-browser evidence] headless Chromium (chrome-headless-shell) via CDP,
+file:// reference/index.html current 125/125 version:
+title=Ember Duel, hand cards=5, Turn 1; clicked Ember Strike (log entries=2),
+End Turn -> Turn 2, Restart -> Turn 1, HP 30/30 Energy 3/3 Deck 15 Discard 0.
+console_errors=0, external_requests=0 (only file:// index.html/style.css/game.js).
+mobile 375x812: innerWidth=375 scrollWidth=375 overflow=false (screenshot checked).
+Screenshots re-captured: 01-desktop-start 1280x900, 02-mobile-start 375x812,
+03-file-protocol mid-game after play+end-turn, 04-after-restart (md5 equals 01
+by design: fixed seed restart returns to identical initial state).
+node tests/verifier.js => 125 passed, 0 failed exit 0.
