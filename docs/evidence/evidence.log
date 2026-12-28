@@ -45,3 +45,11 @@ PASS discard reshuffles into deck when empty
 
 41 passed, 0 failed
 exit: 0
+
+## Hardening 2026-12-28 (GPT/kun review)
+command: node tests/verifier.js
+50 passed, 0 failed
+file:// protocol: reference/index.html opened via file:// in Chromium, console_errors=0, external_requests=0, clicked card + End Turn + Restart OK, screenshots 03-file-protocol.png 04-after-restart.png
+mutant restart unwired: verifier FAIL (syntax/logic)
+mutant license prohibition added: 49 passed, 1 failed
+baseline empty: removing reference/game.js makes verifier fail to load (exit non-zero)
