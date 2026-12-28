@@ -46,10 +46,15 @@ function checkWinner(state){
   return state.winner;
 }
 function playCard(state, actorKey, handIndex){
+  if(!state || typeof state!=='object') return { ok:false, error:'invalid state' };
   if(state.phase==='over') return { ok:false, error:'game over' };
+  if(actorKey!=='player' && actorKey!=='ai') return { ok:false, error:'invalid actor' };
+  if(state.phase!==actorKey) return { ok:false, error:'not your turn' };
   const actor = state[actorKey]; const foe = actorKey==='player'?state.ai:state.player;
-  if(handIndex<0 || handIndex>=actor.hand.length) return { ok:false, error:'invalid hand index' };
+  if(!actor || !Array.isArray(actor.hand)) return { ok:false, error:'invalid actor' };
+  if(!Number.isInteger(handIndex) || handIndex<0 || handIndex>=actor.hand.length) return { ok:false, error:'invalid hand index' };
   const id = actor.hand[handIndex]; const card = defOf(id);
+  if(!card) return { ok:false, error:'invalid card' };
   if(actor.energy < card.cost) return { ok:false, error:'not enough energy' };
   actor.energy -= card.cost;
   actor.hand.splice(handIndex,1); actor.discard.push(id);
@@ -75,7 +80,9 @@ function aiTakeTurn(state){
     const playable = ai.hand.map((id,i)=>({id,i,card:defOf(id)})).filter(x=>x.card.cost<=ai.energy);
     if(playable.length===0) break;
     const score = x => {
-      if((x.card.type==='attack'||x.card.type==='pierce') && state.player.hp<=x.card.value) return 100;
+      // Lethal must account for block: pierce ignores it, attack does not.
+      if(x.card.type==='pierce' && state.player.hp<=x.card.value) return 100;
+      if(x.card.type==='attack' && state.player.hp+state.player.block<=x.card.value) return 100;
       if(x.card.type==='heal' && ai.hp<=14) return 80;
       if(x.card.type==='attack'||x.card.type==='pierce') return 60+x.card.value;
       if(x.card.type==='block' && ai.block<6) return 40+x.card.value;
@@ -106,7 +113,7 @@ if(typeof module!=='undefined' && module.exports) module.exports=api;
 
 /* ---------- Browser UI (skipped under Node) ---------- */
 if(typeof document!=='undefined'){
-  let state = createGame(Date.now()%1000000000);
+  let state = createGame(20261228); // fixed seed: deterministic UI/restart
   const $ = id => document.getElementById(id);
   function fighterHTML(f, label){
     const pct = Math.max(0, Math.round(f.hp/f.maxHp*100));
@@ -134,7 +141,7 @@ if(typeof document!=='undefined'){
   }
   document.addEventListener('DOMContentLoaded', ()=>{
     $('end-turn').onclick=()=>{ endTurn(state); render(); };
-    $('restart').onclick=()=>{ state=createGame(Date.now()%1000000000); render(); };
+    $('restart').onclick=()=>{ state=createGame(20261228); render(); };
     render();
   });
 }
